@@ -1,16 +1,16 @@
 # Atelier — Full-Stack E-Commerce
 
-A luxury e-commerce web application built with React, Node.js/Express, MongoDB, and Stripe.
+A luxury e-commerce web application built with React, Supabase, and Stripe.
 
 ## Tech Stack
 
 | Layer | Tech |
 |---|---|
 | Frontend | React 18, React Router v6, Stripe.js |
-| Backend | Node.js, Express 4, JWT auth |
-| Database | supabase|
+| Backend | Supabase (Authentication, Database, Edge Functions) |
+| Database | PostgreSQL (via Supabase) |
 | Payments | Stripe (PaymentIntents API) |
-| Security | Helmet, CORS, bcryptjs, rate limiting |
+| Security | Row Level Security (RLS), Stripe Webhooks |
 
 ---
 
@@ -18,18 +18,16 @@ A luxury e-commerce web application built with React, Node.js/Express, MongoDB, 
 
 ```
 atelier/
-├── backend/
-│   ├── models/         # User, Product, Order schemas
-│   ├── routes/         # auth, products, orders, payments, users
-│   ├── middleware/      # JWT auth middleware
-│   ├── scripts/         # Database seed script
-│   └── server.js        # Express entry point
-└── frontend/
-    └── src/
-        ├── api.js          # Axios API layer
-        ├── context/         # AuthContext, CartContext
-        ├── components/      # Navbar
-        └── pages/           # All page components
+├── frontend/
+│   └── src/
+│       ├── api.js          # Supabase API layer
+│       ├── context/         # AuthContext, CartContext
+│       ├── components/      # Navbar, UI components
+│       └── pages/           # All page components
+├── supabase/
+│   ├── schema.sql       # Database schema
+│   └── policies.sql     # RLS policies
+└── seed_supabase.js    # Supabase seeding script
 ```
 
 ---
@@ -38,42 +36,19 @@ atelier/
 
 ### Prerequisites
 - Node.js 18+
-- MongoDB (local: `brew install mongodb-community` or use MongoDB Atlas free tier)
+- Supabase account (free at supabase.com)
 - Stripe account (free at stripe.com)
 
 ---
 
-### 1. Backend Setup
+### 1. Supabase Setup
 
-```bash
-cd backend
-npm install
-cp .env.example .env
-```
-
-Edit `.env`:
-```
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/atelier
-JWT_SECRET=pick_any_long_random_string
-STRIPE_SECRET_KEY=sk_test_xxxx        # from Stripe Dashboard → API keys
-STRIPE_WEBHOOK_SECRET=whsec_xxxx      # from Stripe Dashboard → Webhooks
-CLIENT_URL=http://localhost:3000
-```
-
-**Seed the database** (creates 8 products + admin user):
-```bash
-npm run seed
-```
-
-**Start backend**:
-```bash
-npm run dev      # development (nodemon)
-# or
-npm start        # production
-```
-
-Backend runs at: `http://localhost:5000`
+1. Create a new project on [Supabase](https://supabase.com).
+2. Run the SQL scripts in `supabase/schema.sql` and `supabase/policies.sql` in the Supabase SQL Editor.
+3. Seed the database:
+   ```bash
+   node seed_supabase.js
+   ```
 
 ---
 
@@ -85,10 +60,11 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env`:
+Edit `frontend/.env`:
 ```
-REACT_APP_API_URL=http://localhost:5000/api
-REACT_APP_STRIPE_PUBLIC_KEY=pk_test_xxxx    # from Stripe Dashboard → API keys
+REACT_APP_SUPABASE_URL=your_supabase_url
+REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key
+REACT_APP_STRIPE_PUBLIC_KEY=pk_test_xxxx
 ```
 
 **Start frontend**:
@@ -97,27 +73,6 @@ npm start
 ```
 
 Frontend runs at: `http://localhost:3000`
-
----
-
-### 3. Stripe Webhooks (for local dev)
-
-Install Stripe CLI and forward webhooks:
-```bash
-stripe listen --forward-to localhost:5000/api/payments/webhook
-```
-Copy the webhook signing secret into `STRIPE_WEBHOOK_SECRET` in your `.env`.
-
-**Test card numbers:**
-| Card | Result |
-|---|---|
-| `4242 4242 4242 4242` | ✅ Success |
-| `4000 0000 0000 0002` | ❌ Declined |
-| `4000 0025 0000 3155` | 3D Secure required |
-
-Use any future expiry date and any 3-digit CVC.
-
----
 
 ## API Reference
 
