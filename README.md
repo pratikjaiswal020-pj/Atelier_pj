@@ -8,7 +8,7 @@ A luxury e-commerce web application built with React, Node.js/Express, MongoDB, 
 |---|---|
 | Frontend | React 18, React Router v6, Stripe.js |
 | Backend | Node.js, Express 4, JWT auth |
-| Database | MongoDB + Mongoose |
+| Database | supabase|
 | Payments | Stripe (PaymentIntents API) |
 | Security | Helmet, CORS, bcryptjs, rate limiting |
 
