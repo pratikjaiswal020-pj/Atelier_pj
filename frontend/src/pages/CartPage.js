@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { T } from '../styles/tokens';
 import { useCart } from '../context/CartContext';
@@ -12,195 +12,251 @@ const CartPage = () => {
   const navigate = useNavigate();
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoCode, setPromoCode] = useState('');
-  const [removedItems, setRemovedItems] = useState([]);
+  const [removingIds, setRemovingIds] = useState(new Set());
+  const [qtyPressed, setQtyPressed] = useState(null); // tracks which button is pressed
 
   const FREE_SHIPPING_THRESHOLD = 500;
+  const shipping = cartTotal > FREE_SHIPPING_THRESHOLD ? 0 : 25;
   const shippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartTotal);
-  const progressPercent = Math.min(100, (cartTotal / FREE_SHIPPING_THRESHOLD) * 100);
+  const progressPct = Math.min(100, (cartTotal / FREE_SHIPPING_THRESHOLD) * 100);
 
   const handleRemove = (item) => {
-    setRemovedItems(prev => [...prev, `${item._id}-${item.size}`]);
+    const key = `${item._id}-${item.size}`;
+    setRemovingIds(prev => new Set([...prev, key]));
     setTimeout(() => {
       removeItem(item._id, item.size, item.color);
-      setRemovedItems(prev => prev.filter(id => id !== `${item._id}-${item.size}`));
-    }, 400);
+      setRemovingIds(prev => { const s = new Set(prev); s.delete(key); return s; });
+    }, 450);
   };
 
-  const containerStyle = {
-    padding: isMobile ? `120px ${T.spacing[32]}` : `${T.spacing[128]} ${T.spacing[64]}`,
-    backgroundColor: T.colors.chalk,
-    minHeight: '100vh',
-    maxWidth: '1440px',
-    margin: '0 auto',
+  const getImageUrl = (img) => {
+    if (!img) return 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=200&q=80';
+    if (typeof img === 'string' && img.startsWith('http')) return img;
+    return 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=200&q=80';
   };
 
-  const cartGridStyle = {
-    display: isMobile ? 'flex' : 'grid',
-    flexDirection: isMobile ? 'column' : 'unset',
-    gridTemplateColumns: isDesktop ? '1.5fr 0.5fr' : '1fr 1fr',
-    gap: T.spacing[64],
-    alignItems: 'flex-start',
-  };
-
-  const itemStyle = (id) => ({
-    display: 'grid',
-    gridTemplateColumns: '100px 1fr auto',
-    gap: T.spacing[24],
-    padding: `${T.spacing[32]} 0`,
-    borderBottom: '1px solid #EEE',
-    opacity: removedItems.includes(id) ? 0 : 1,
-    height: removedItems.includes(id) ? 0 : 'auto',
-    overflow: 'hidden',
-    transition: 'all 400ms cubic-bezier(0.16, 1, 0.3, 1)',
-  });
-
-  if (cart.length === 0 && removedItems.length === 0) {
-    return (
-      <div style={containerStyle}>
-        <div style={{ textAlign: 'center', padding: T.spacing[128] }}>
-          <h1 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size['3xl'], marginBottom: T.spacing[24], fontWeight: '400' }}>Your bag is empty</h1>
-          <p style={{ color: T.colors.mist, marginBottom: T.spacing[48] }}>Discover our collection of curated essentials.</p>
-          <Button variant="primary" onClick={() => navigate('/shop')}>Start Shopping</Button>
-        </div>
+  if (cart.length === 0 && removingIds.size === 0) return (
+    <div style={{ backgroundColor: T.colors.chalk, minHeight: '100vh', padding: `${T.spacing[128]} ${T.spacing[32]}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center', maxWidth: '400px' }}>
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke={T.colors.mist} strokeWidth="1" style={{ marginBottom: T.spacing[32], display: 'block', margin: `0 auto ${T.spacing[32]}` }}>
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+        <h1 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size['2xl'], marginBottom: T.spacing[16], fontWeight: T.typography.weight.regular }}>Your bag is empty</h1>
+        <p style={{ color: T.colors.mist, marginBottom: T.spacing[48], fontSize: T.typography.size.sm, lineHeight: T.typography.lineHeight.relaxed }}>
+          Discover our curated collection of considered essentials.
+        </p>
+        <Button onClick={() => navigate('/shop')} size="lg" style={{ width: '100%' }}>Start Shopping</Button>
       </div>
-    );
-  }
+    </div>
+  );
 
   return (
-    <div style={containerStyle}>
-      <h1 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size['3xl'], marginBottom: T.spacing[64], fontWeight: '400' }}>Shopping Bag</h1>
+    <div style={{ backgroundColor: T.colors.chalk, minHeight: '100vh', padding: `${T.spacing[128]} ${isMobile ? T.spacing[24] : T.spacing[64]}` }}>
+      <div style={{ maxWidth: T.maxWidth.container, margin: '0 auto' }}>
+        <h1 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size['3xl'], marginBottom: T.spacing[48], fontWeight: T.typography.weight.regular }}>
+          Shopping Bag
+        </h1>
 
-      {/* FREE SHIPPING BAR */}
-      <div style={{ marginBottom: T.spacing[64] }}>
-        <p style={{ fontSize: T.typography.size.sm, marginBottom: T.spacing[12], color: T.colors.obs }}>
-          {shippingRemaining > 0 
-            ? `You're $${shippingRemaining.toFixed(2)} away from free shipping` 
-            : "You've earned free shipping!"}
-        </p>
-        <div style={{ width: '100%', height: '2px', backgroundColor: '#EEE', position: 'relative' }}>
-          <div style={{ 
-            height: '100%', 
-            width: `${progressPercent}%`, 
-            backgroundColor: T.colors.obs, 
-            transition: 'width 600ms cubic-bezier(0.16, 1, 0.3, 1)' 
-          }} />
+        {/* FREE SHIPPING PROGRESS */}
+        <div style={{ marginBottom: T.spacing[64] }}>
+          <p style={{ fontSize: T.typography.size.sm, marginBottom: T.spacing[12], color: T.colors.obs }}>
+            {shippingRemaining > 0
+              ? <>Spend <strong>${shippingRemaining.toFixed(2)}</strong> more for free shipping</>
+              : <span style={{ color: T.colors.success }}>✓ You've unlocked free shipping!</span>
+            }
+          </p>
+          <div style={{ width: '100%', height: '2px', backgroundColor: '#E2DFD8', position: 'relative', overflow: 'hidden' }}>
+            <div style={{
+              position: 'absolute', top: 0, left: 0, height: '100%',
+              width: `${progressPct}%`,
+              backgroundColor: progressPct >= 100 ? T.colors.success : T.colors.obs,
+              transition: 'width 600ms cubic-bezier(0.16, 1, 0.3, 1)',
+            }} />
+          </div>
         </div>
-      </div>
 
-      <div style={cartGridStyle}>
-        {/* LIST */}
-        <div style={{ width: '100%' }}>
-          {cart.map(item => {
-            const itemId = `${item._id}-${item.size}`;
-            return (
-              <div key={itemId} style={itemStyle(itemId)}>
-                <img src={item.images?.[0] || 'https://via.placeholder.com/100x133'} alt={item.name} style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover' }} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: T.spacing[8] }}>
-                  <Link to={`/product/${item._id}`} style={{ textDecoration: 'none', color: T.colors.obs, fontSize: T.typography.size.sm, fontWeight: '600' }}>{item.name}</Link>
-                  <p style={{ fontSize: T.typography.size.xs, color: T.colors.mist, margin: 0 }}>Size: {item.size}</p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: T.spacing[12], marginTop: T.spacing[8] }}>
-                    <button 
-                      onClick={() => updateQty(item._id, item.qty - 1, item.size, item.color)}
-                      style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', padding: '0 4px' }}
+        {/* GRID */}
+        <div style={{
+          display: isMobile ? 'flex' : 'grid',
+          flexDirection: 'column',
+          gridTemplateColumns: isDesktop ? '1.6fr 0.4fr' : '1fr',
+          gap: T.spacing[96],
+          alignItems: 'flex-start',
+        }}>
+
+          {/* ITEMS */}
+          <div>
+            {cart.map(item => {
+              const key = `${item._id}-${item.size}`;
+              const isRemoving = removingIds.has(key);
+              return (
+                <div
+                  key={key}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: isMobile ? '80px 1fr auto' : '110px 1fr auto',
+                    gap: T.spacing[24],
+                    padding: `${T.spacing[32]} 0`,
+                    borderBottom: '1px solid #E8E5E0',
+                    opacity: isRemoving ? 0 : 1,
+                    maxHeight: isRemoving ? '0px' : '300px',
+                    overflow: 'hidden',
+                    transition: 'opacity 400ms ease, max-height 400ms ease',
+                  }}
+                >
+                  {/* THUMB */}
+                  <Link to={`/product/${item._id}`}>
+                    <img
+                      src={getImageUrl(Array.isArray(item.images) ? item.images[0] : item.images)}
+                      alt={item.name}
+                      style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover', display: 'block', backgroundColor: '#EDEAE3' }}
+                    />
+                  </Link>
+
+                  {/* INFO */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: T.spacing[8] }}>
+                    <Link to={`/product/${item._id}`} style={{ textDecoration: 'none', color: T.colors.obs, fontSize: T.typography.size.sm, fontWeight: T.typography.weight.semibold }}>
+                      {item.name}
+                    </Link>
+                    <p style={{ fontSize: T.typography.size.xs, color: T.colors.mist, margin: 0, letterSpacing: T.typography.tracking.wide }}>
+                      Size: {item.size}
+                    </p>
+
+                    {/* QTY STEPPER */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: T.spacing[0], marginTop: T.spacing[8], border: '1px solid #E2DFD8', width: 'fit-content' }}>
+                      {['-', '+'].map((btn, bi) => {
+                        const pressKey = `${key}-${btn}`;
+                        return (
+                          <button
+                            key={btn}
+                            onMouseDown={() => setQtyPressed(pressKey)}
+                            onMouseUp={() => { setQtyPressed(null); bi === 0 ? updateQty(item._id, item.qty - 1, item.size, item.color) : updateQty(item._id, item.qty + 1, item.size, item.color); }}
+                            onMouseLeave={() => setQtyPressed(null)}
+                            style={{
+                              background: 'none', border: 'none', cursor: 'pointer',
+                              width: '36px', height: '36px',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              fontSize: '18px', color: T.colors.obs,
+                              transform: qtyPressed === pressKey ? 'scale(0.85)' : 'scale(1)',
+                              transition: 'transform 100ms ease',
+                            }}
+                          >
+                            {btn}
+                          </button>
+                        );
+                      })}
+                      <span style={{ width: '32px', textAlign: 'center', fontSize: T.typography.size.sm, fontVariantNumeric: 'tabular-nums', fontWeight: T.typography.weight.semibold }}>
+                        {item.qty}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* PRICE + REMOVE */}
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: T.typography.size.sm, fontVariantNumeric: 'tabular-nums', fontWeight: T.typography.weight.semibold }}>
+                      ${(item.price * item.qty).toFixed(2)}
+                    </span>
+                    <button
+                      onClick={() => handleRemove(item)}
+                      style={{
+                        background: 'none', border: 'none', cursor: 'pointer',
+                        fontSize: '10px', color: T.colors.mist,
+                        textTransform: 'uppercase', letterSpacing: T.typography.tracking.wider,
+                        fontFamily: T.typography.fonts.body,
+                        textDecoration: 'underline', textUnderlineOffset: '3px',
+                        transition: 'color 150ms ease',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.color = T.colors.obs}
+                      onMouseLeave={(e) => e.currentTarget.style.color = T.colors.mist}
                     >
-                      -
-                    </button>
-                    <span style={{ fontSize: T.typography.size.sm, width: '20px', textAlign: 'center' }}>{item.qty}</span>
-                    <button 
-                      onClick={() => updateQty(item._id, item.qty + 1, item.size, item.color)}
-                      style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', padding: '0 4px' }}
-                    >
-                      +
+                      Remove
                     </button>
                   </div>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: T.typography.size.sm }}>${(item.price * item.qty).toFixed(2)}</span>
-                  <button 
-                    onClick={() => handleRemove(item)}
-                    style={{ background: 'none', border: 'none', fontSize: '10px', textDecoration: 'underline', cursor: 'pointer', color: T.colors.mist, textTransform: 'uppercase', letterSpacing: '0.1em' }}
-                  >
-                    Remove
-                  </button>
-                </div>
+              );
+            })}
+
+            {/* UPSELL */}
+            <div style={{ marginTop: T.spacing[96] }}>
+              <h3 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size.xl, marginBottom: T.spacing[32], fontWeight: T.typography.weight.regular }}>
+                Complete the Look
+              </h3>
+              <div style={{ display: 'flex', gap: T.spacing[24], overflowX: 'auto', paddingBottom: T.spacing[16] }}>
+                {[
+                  { label: 'Classic Trouser', price: '220.00', img: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=300&q=80' },
+                  { label: 'Silk Blouse', price: '185.00', img: 'https://images.unsplash.com/photo-1485462537746-965f33f7f6a7?auto=format&fit=crop&w=300&q=80' },
+                  { label: 'Leather Belt', price: '95.00', img: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=300&q=80' },
+                ].map((up, i) => (
+                  <div key={i} style={{ minWidth: '140px', flexShrink: 0 }}>
+                    <img src={up.img} alt={up.label} style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover', marginBottom: T.spacing[12], display: 'block', backgroundColor: '#EDEAE3' }} />
+                    <p style={{ fontSize: '11px', fontWeight: T.typography.weight.bold, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: T.typography.tracking.wider }}>{up.label}</p>
+                    <p style={{ fontSize: T.typography.size.xs, color: T.colors.mist, margin: 0, fontVariantNumeric: 'tabular-nums' }}>${up.price}</p>
+                  </div>
+                ))}
               </div>
-            );
-          })}
-          
-          {/* UPSELL */}
-          <div style={{ marginTop: T.spacing[96] }}>
-            <h3 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size.lg, marginBottom: T.spacing[32], fontWeight: '400' }}>Complete the look</h3>
-            <div style={{ display: 'flex', gap: T.spacing[32], overflowX: 'auto', paddingBottom: T.spacing[16] }}>
-              {[1, 2, 3].map(i => (
-                <div key={i} style={{ minWidth: '150px', flex: '0 0 auto' }}>
-                  <img src="https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=300&q=80" alt="" style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover', marginBottom: T.spacing[12] }} />
-                  <p style={{ fontSize: '11px', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>Classic Trouser</p>
-                  <p style={{ fontSize: '11px', color: T.colors.mist }}>$220.00</p>
+            </div>
+          </div>
+
+          {/* ORDER SUMMARY */}
+          <div style={{
+            position: isDesktop ? 'sticky' : 'static',
+            top: '96px',
+            backgroundColor: T.colors.white,
+            border: '1px solid #E8E5E0',
+            padding: T.spacing[48],
+          }}>
+            <h2 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size.xl, marginBottom: T.spacing[32], fontWeight: T.typography.weight.regular }}>Order Summary</h2>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: T.spacing[16], borderBottom: '1px solid #E8E5E0', paddingBottom: T.spacing[32], marginBottom: T.spacing[32] }}>
+              {[
+                { label: 'Subtotal', value: `$${cartTotal.toFixed(2)}` },
+                { label: 'Shipping', value: shipping === 0 ? 'Free' : '$25.00' },
+                { label: 'Tax', value: '$0.00' },
+              ].map(({ label, value }) => (
+                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: T.typography.size.sm }}>
+                  <span style={{ color: T.colors.mist }}>{label}</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{value}</span>
                 </div>
               ))}
+
+              {/* PROMO CODE */}
+              <div>
+                <button
+                  onClick={() => setPromoOpen(!promoOpen)}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    fontSize: T.typography.size.xs, fontWeight: T.typography.weight.semibold,
+                    textTransform: 'uppercase', letterSpacing: T.typography.tracking.wider,
+                    fontFamily: T.typography.fonts.body, color: T.colors.obs, padding: 0,
+                    textDecoration: 'underline', textUnderlineOffset: '3px',
+                  }}
+                >
+                  {promoOpen ? '− Hide promo code' : '+ Have a promo code?'}
+                </button>
+                {promoOpen && (
+                  <div style={{ marginTop: T.spacing[16], display: 'flex', gap: T.spacing[8] }}>
+                    <div style={{ flex: 1, marginBottom: 0 }}>
+                      <Input label="Promo Code" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} style={{ marginBottom: 0 }} />
+                    </div>
+                    <Button size="sm" style={{ height: '48px', marginTop: '10px', flexShrink: 0 }}>Apply</Button>
+                  </div>
+                )}
+              </div>
             </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: T.typography.size.lg, fontWeight: T.typography.weight.semibold, marginBottom: T.spacing[32] }}>
+              <span>Total</span>
+              <span style={{ fontVariantNumeric: 'tabular-nums' }}>${(cartTotal + shipping).toFixed(2)}</span>
+            </div>
+
+            <Button variant="primary" size="lg" style={{ width: '100%' }} onClick={() => navigate('/checkout')}>
+              Checkout
+            </Button>
+
+            <p style={{ textAlign: 'center', marginTop: T.spacing[16], fontSize: T.typography.size.xs, color: T.colors.mist }}>
+              Secure checkout · Free returns
+            </p>
           </div>
-        </div>
-
-        {/* SUMMARY */}
-        <div style={{ 
-          position: isDesktop ? 'sticky' : 'static', 
-          top: '120px', 
-          width: '100%',
-          padding: T.spacing[32],
-          backgroundColor: isDesktop ? T.colors.white : 'transparent',
-          border: isDesktop ? '1px solid #EEE' : 'none'
-        }}>
-          <h2 style={{ fontFamily: T.typography.fonts.heading, fontSize: T.typography.size.xl, marginBottom: T.spacing[32], fontWeight: '400' }}>Summary</h2>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: T.spacing[16], borderBottom: '1px solid #EEE', paddingBottom: T.spacing[32], marginBottom: T.spacing[32] }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: T.typography.size.sm }}>
-              <span>Subtotal</span>
-              <span>${cartTotal.toFixed(2)}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: T.typography.size.sm }}>
-              <span>Shipping</span>
-              <span>{cartTotal > FREE_SHIPPING_THRESHOLD ? 'FREE' : '$25.00'}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: T.typography.size.sm }}>
-              <span>Tax</span>
-              <span>$0.00</span>
-            </div>
-
-            <div style={{ marginTop: T.spacing[16] }}>
-              <button 
-                onClick={() => setPromoOpen(!promoOpen)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: T.typography.size.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.1em', padding: 0, color: T.colors.obs }}
-              >
-                {promoOpen ? '- Hide Promo Code' : '+ Add Promo Code'}
-              </button>
-              {promoOpen && (
-                <div style={{ marginTop: T.spacing[16], display: 'flex', gap: T.spacing[8] }}>
-                  <Input 
-                    label="PROMO CODE" 
-                    value={promoCode} 
-                    onChange={(e) => setPromoCode(e.target.value)}
-                    style={{ marginBottom: 0 }}
-                  />
-                  <Button style={{ height: '48px', padding: `0 ${T.spacing[24]}` }}>Apply</Button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: T.typography.size.lg, fontWeight: '600', marginBottom: T.spacing[32] }}>
-            <span>Total</span>
-            <span>${(cartTotal + (cartTotal > FREE_SHIPPING_THRESHOLD ? 0 : 25)).toFixed(2)}</span>
-          </div>
-
-          <Button 
-            variant="primary" 
-            size="lg" 
-            style={{ width: '100%' }}
-            onClick={() => navigate('/checkout')}
-          >
-            Checkout
-          </Button>
         </div>
       </div>
     </div>

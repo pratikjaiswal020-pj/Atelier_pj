@@ -1,150 +1,105 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { supabase } from '../supabaseClient';
+import React, { createContext, useContext, useState, useCallback } from 'react';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function initAuth() {
-      const { data: { session } } = await supabase.auth.getSession();
-
-      if (!isMounted) return;
-
-      if (session?.user) {
-        // Load profile info if needed
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('user_id', session.user.id)
-          .single();
-
-        setUser({
-          id: session.user.id,
-          email: session.user.email,
-          ...profile
-        });
-      }
-
-      setLoading(false);
-    }
-
-    initAuth();
-
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!isMounted) return;
-
-      if (session?.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('user_id', session.user.id)
-          .single();
-
-        setUser({
-          id: session.user.id,
-          email: session.user.email,
-          ...profile
-        });
-      } else {
-        setUser(null);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  const login = useCallback(async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-
-    const sessionUser = data.user;
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', sessionUser.id)
-      .single();
-
-    const fullUser = {
-      id: sessionUser.id,
-      email: sessionUser.email,
-      ...profile
-    };
-
-    setUser(fullUser);
-    return fullUser;
-  }, []);
-
-  const register = useCallback(async (name, email, password) => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: name }
-      }
-    });
-    if (error) throw error;
-
-    const sessionUser = data.user;
-
-    if (!sessionUser) {
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('atelier_user')) || null;
+    } catch {
       return null;
     }
+  });
+  const [loading] = useState(false);
 
-    // 1. Create Organization
-    const { data: org } = await supabase
-      .from('organizations')
-      .insert({ name: `${name}'s Office`, slug: `org-${sessionUser.id.slice(0, 8)}` })
-      .select()
-      .single();
-
-    // 2. Create Profile and link Organization
-    const { data: profile } = await supabase
-      .from('profiles')
-      .insert({
-        user_id: sessionUser.id,
-        full_name: name,
-        default_organization_id: org?.id
-      })
-      .select('*')
-      .single();
-    
-    // 3. Create Membership (Owner)
-    if (org) {
-      await supabase.from('memberships').insert({
-        user_id: sessionUser.id,
-        organization_id: org.id,
-        role: 'owner'
-      });
+  const persistUser = (userData) => {
+    if (userData) {
+      localStorage.setItem('atelier_user', JSON.stringify(userData));
+    } else {
+      localStorage.removeItem('atelier_user');
     }
+    setUser(userData);
+  };
 
+  const login = useCallback(async (email, password) => {
+    // Simulate authentication - accept any credentials
     const fullUser = {
-      id: sessionUser.id,
-      email: sessionUser.email,
-      ...profile,
-      organization_id: org?.id
+      id: 'local-' + Date.now(),
+      email,
+      full_name: email.split('@')[0],
+      user_metadata: {
+        first_name: email.split('@')[0],
+        last_name: '',
+      },
+      role: 'user',
     };
-
-    setUser(fullUser);
+    persistUser(fullUser);
     return fullUser;
   }, []);
 
-  const logout = useCallback(() => {
-    supabase.auth.signOut();
-    setUser(null);
+  // signIn alias (used by LoginPage)
+  const signIn = useCallback(async ({ email, password }) => {
+    const user = await login(email, password);
+    return { data: { user }, error: null };
+  }, [login]);
+
+  const register = useCallback(async (name, email, password) => {
+    const fullUser = {
+      id: 'local-' + Date.now(),
+      email,
+      full_name: name,
+      user_metadata: {
+        first_name: name.split(' ')[0],
+        last_name: name.split(' ').slice(1).join(' '),
+      },
+      role: 'user',
+    };
+    persistUser(fullUser);
+    return fullUser;
   }, []);
 
+  // signUp alias (used by RegisterPage)
+  const signUp = useCallback(async ({ email, password, options }) => {
+    const name = options?.data?.first_name
+      ? `${options.data.first_name} ${options.data.last_name || ''}`
+      : email.split('@')[0];
+    const user = await register(name.trim(), email, password);
+    return { data: { user }, error: null };
+  }, [register]);
+
+  const logout = useCallback(() => {
+    persistUser(null);
+  }, []);
+
+  // signOut alias (used by Navbar and AccountPage)
+  const signOut = logout;
+
+  const updateProfile = useCallback(async ({ data }) => {
+    if (!user) return { error: { message: 'Not logged in' } };
+    const updatedUser = {
+      ...user,
+      user_metadata: {
+        ...user.user_metadata,
+        ...data,
+      },
+    };
+    persistUser(updatedUser);
+    return { data: updatedUser, error: null };
+  }, [user]);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, isAdmin: user?.role === 'admin' }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      login,
+      register,
+      logout,
+      signIn,
+      signUp,
+      signOut,
+      updateProfile,
+      isAdmin: user?.role === 'admin',
+    }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,110 +1,101 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { T } from '../../styles/tokens';
 
 const Button = ({
   children,
-  variant = 'primary', // primary, secondary, ghost, danger
-  size = 'md',        // sm, md, lg
-  onMouseDown,
-  style,
-  disabled,
-  ...props
+  variant = 'primary',
+  size = 'md',
+  type = 'button',
+  disabled = false,
+  loading = false,
+  onClick,
+  style = {},
+  ...rest
 }) => {
-  const [isPressed, setIsPressed] = React.useState(false);
+  const [isPressed, setIsPressed] = useState(false);
 
-  const getVariantStyles = () => {
-    switch (variant) {
-      case 'primary':
-        return {
-          backgroundColor: T.colors.obs,
-          color: T.colors.white,
-          border: 'none',
-        };
-      case 'secondary':
-        return {
-          backgroundColor: T.colors.sand,
-          color: T.colors.obs,
-          border: 'none',
-        };
-      case 'ghost':
-        return {
-          backgroundColor: 'transparent',
-          color: T.colors.obs,
-          border: 'none',
-          paddingLeft: 0,
-          paddingRight: 0,
-          textDecoration: 'underline',
-          textUnderlineOffset: '4px',
-        };
-      case 'danger':
-        return {
-          backgroundColor: T.colors.ember,
-          color: T.colors.white,
-          border: 'none',
-        };
-      default:
-        return {};
-    }
+  const sizeStyles = {
+    sm: { padding: '8px 20px', fontSize: T.typography.size.xs, letterSpacing: T.typography.tracking.widest },
+    md: { padding: '12px 28px', fontSize: T.typography.size.xs, letterSpacing: T.typography.tracking.widest },
+    lg: { padding: '16px 40px', fontSize: T.typography.size.sm, letterSpacing: T.typography.tracking.wider },
   };
 
-  const getSizeStyles = () => {
-    switch (size) {
-      case 'sm':
-        return {
-          padding: `${T.spacing[8]} ${T.spacing[16]}`,
-          fontSize: T.typography.size.xs,
-        };
-      case 'lg':
-        return {
-          padding: `${T.spacing[24]} ${T.spacing[48]}`,
-          fontSize: T.typography.size.lg,
-        };
-      default: // md
-        return {
-          padding: `${T.spacing[16]} ${T.spacing[32]}`,
-          fontSize: T.typography.size.sm,
-        };
-    }
+  const variantStyles = {
+    primary: {
+      backgroundColor: T.colors.obs,
+      color: T.colors.white,
+      border: `1px solid ${T.colors.obs}`,
+    },
+    secondary: {
+      backgroundColor: T.colors.white,
+      color: T.colors.obs,
+      border: `1px solid ${T.colors.white}`,
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+      color: T.colors.obs,
+      border: `1px solid ${T.colors.obs}`,
+    },
+    danger: {
+      backgroundColor: T.colors.ember,
+      color: T.colors.white,
+      border: `1px solid ${T.colors.ember}`,
+    },
   };
 
-  const baseStyles = {
+  const baseStyle = {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    textTransform: 'uppercase',
-    letterSpacing: '0.1em',
-    fontWeight: '600',
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    transition: T.transitions.fast,
-    opacity: disabled ? 0.5 : 1,
-    transform: isPressed ? 'scale(0.97)' : 'scale(1)',
+    gap: '8px',
     fontFamily: T.typography.fonts.body,
+    fontWeight: T.typography.weight.semibold,
+    textTransform: 'uppercase',
+    cursor: disabled || loading ? 'not-allowed' : 'pointer',
+    borderRadius: T.borderRadius.none,
+    transition: 'background-color 200ms ease, color 200ms ease, opacity 200ms ease, transform 120ms ease',
+    transform: isPressed && !disabled ? 'scale(0.97)' : 'scale(1)',
+    opacity: disabled ? 0.5 : 1,
     outline: 'none',
-    border: 'none',
     whiteSpace: 'nowrap',
-    ...getVariantStyles(),
-    ...getSizeStyles(),
+    userSelect: 'none',
+    ...sizeStyles[size],
+    ...variantStyles[variant],
     ...style,
   };
 
-  const handleMouseDown = (e) => {
-    if (!disabled) setIsPressed(true);
-    if (onMouseDown) onMouseDown(e);
-  };
-
-  const handleMouseUp = () => setIsPressed(false);
-  const handleMouseLeave = () => setIsPressed(false);
-
   return (
     <button
-      {...props}
-      style={baseStyles}
-      disabled={disabled}
-      onMouseDown={handleMouseDown}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseLeave}
+      type={type}
+      style={baseStyle}
+      disabled={disabled || loading}
+      onClick={onClick}
+      onMouseDown={() => setIsPressed(true)}
+      onMouseUp={() => setIsPressed(false)}
+      onMouseLeave={() => setIsPressed(false)}
+      onFocus={(e) => {
+        e.currentTarget.style.outline = `2px solid ${T.colors.sand}`;
+        e.currentTarget.style.outlineOffset = '2px';
+      }}
+      onBlur={(e) => {
+        e.currentTarget.style.outline = 'none';
+      }}
+      {...rest}
     >
-      {children}
+      {loading ? (
+        <>
+          <span style={{
+            display: 'inline-block',
+            width: '14px',
+            height: '14px',
+            border: '2px solid rgba(255,255,255,0.3)',
+            borderTopColor: 'currentColor',
+            borderRadius: '50%',
+            animation: 'btnSpin 0.7s linear infinite',
+          }} />
+          <style>{`@keyframes btnSpin { to { transform: rotate(360deg); } }`}</style>
+        </>
+      ) : children}
     </button>
   );
 };

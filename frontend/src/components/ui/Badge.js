@@ -1,46 +1,37 @@
 import React from 'react';
 import { T } from '../../styles/tokens';
 
-const Badge = ({ children, variant = 'primary', style }) => {
-  const getVariantStyles = () => {
-    switch (variant) {
-      case 'limited':
-        return {
-          border: `1px solid ${T.colors.sand}`,
-          color: T.colors.obs,
-        };
-      case 'new':
-        return {
-          border: `1px solid ${T.colors.obs}`,
-          color: T.colors.obs,
-        };
-      case 'soldout':
-        return {
-          backgroundColor: 'rgba(155, 155, 155, 0.1)',
-          color: T.colors.mist,
-          textDecoration: 'line-through',
-        };
-      default:
-        return {
-          border: `1px solid #E0E0E0`,
-          color: T.colors.mist,
-        };
-    }
-  };
+const variantConfig = {
+  new: { label: 'New', color: T.colors.obs },
+  limited: { label: 'Limited', color: T.colors.ember },
+  sale: { label: 'Sale', color: T.colors.ember },
+  soldout: { label: 'Sold Out', color: T.colors.mist },
+  default: { label: '', color: T.colors.obs },
+};
 
-  const badgeStyle = {
-    display: 'inline-flex',
-    padding: '4px 12px',
-    fontSize: '10px',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: '0.15em',
-    fontFamily: T.typography.fonts.body,
-    ...getVariantStyles(),
-    ...style,
-  };
+const Badge = ({ variant = 'default', children, style = {} }) => {
+  const config = variantConfig[variant] || variantConfig.default;
+  const text = children || config.label;
 
-  return <span style={badgeStyle}>{children}</span>;
+  return (
+    <span style={{
+      display: 'inline-block',
+      padding: '3px 8px',
+      border: `1px solid ${config.color}`,
+      color: config.color,
+      backgroundColor: 'transparent',
+      fontSize: '9px',
+      fontFamily: T.typography.fonts.body,
+      fontWeight: T.typography.weight.bold,
+      letterSpacing: T.typography.tracking.widest,
+      textTransform: 'uppercase',
+      whiteSpace: 'nowrap',
+      lineHeight: 1.5,
+      ...style,
+    }}>
+      {text}
+    </span>
+  );
 };
 
 export default Badge;

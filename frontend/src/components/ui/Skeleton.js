@@ -1,37 +1,35 @@
 import React from 'react';
-import { T } from '../../styles/tokens';
 
-const Skeleton = ({ width, height, style, circle }) => {
-  const skeletonStyle = {
+const Skeleton = ({ width, height = '1rem', count = 1, style = {} }) => {
+  const baseStyle = {
+    display: 'block',
     width: width || '100%',
-    height: height || '1rem',
-    backgroundColor: '#EAEAEA',
-    borderRadius: circle ? '50%' : T.borderRadius.none,
-    position: 'relative',
-    overflow: 'hidden',
+    height,
+    borderRadius: '2px',
+    background: 'linear-gradient(90deg, #EDEAE4 25%, #F5F2ED 50%, #EDEAE4 75%)',
+    backgroundSize: '200% 100%',
+    animation: 'shimmer 1.6s ease-in-out infinite',
     ...style,
   };
 
   return (
-    <div style={skeletonStyle}>
-      <style>
-        {`
-          @keyframes pulse {
-            0% { opacity: 0.6; }
-            50% { opacity: 1; }
-            100% { opacity: 0.6; }
-          }
-        `}
-      </style>
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          animation: 'pulse 1.5s ease-in-out infinite',
-          backgroundColor: 'inherit',
-        }}
-      />
-    </div>
+    <>
+      <style>{`
+        @keyframes shimmer {
+          0%   { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+      `}</style>
+      {Array.from({ length: count }).map((_, i) => (
+        <span
+          key={i}
+          style={{
+            ...baseStyle,
+            ...(count > 1 && i < count - 1 ? { marginBottom: '8px' } : {}),
+          }}
+        />
+      ))}
+    </>
   );
 };
 

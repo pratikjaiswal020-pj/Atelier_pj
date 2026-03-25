@@ -1,96 +1,121 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import { T } from '../../styles/tokens';
-import Button from './Button';
 
-const Modal = ({ isOpen, onClose, title, children, maxWidth = '600px' }) => {
+const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+const Modal = ({ isOpen, onClose, title, children, style = {} }) => {
+  const overlayRef = useRef(null);
   const modalRef = useRef(null);
 
-  useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
+  // Focus trap
+  const handleKeyDown = useCallback((e) => {
+    if (e.key === 'Escape') { onClose(); return; }
+    if (e.key !== 'Tab') return;
+    const focusable = [...modalRef.current.querySelectorAll(FOCUSABLE)];
+    if (!focusable.length) { e.preventDefault(); return; }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+    } else {
+      if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }, [onClose]);
 
+  useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleEscape);
+      document.addEventListener('keydown', handleKeyDown);
+      setTimeout(() => {
+        const focusable = modalRef.current?.querySelectorAll(FOCUSABLE);
+        if (focusable?.length) focusable[0].focus();
+      }, 50);
+    } else {
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', handleKeyDown);
     }
-
     return () => {
-      document.body.style.overflow = 'unset';
-      window.removeEventListener('keydown', handleEscape);
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, handleKeyDown]);
 
   if (!isOpen) return null;
 
-  const backdropStyle = {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    backdropFilter: 'blur(4px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: T.zIndex.modal,
-    padding: T.spacing[24],
-  };
-
-  const contentStyle = {
-    backgroundColor: T.colors.white,
-    width: '100%',
-    maxWidth: maxWidth,
-    padding: T.spacing[48],
-    position: 'relative',
-    maxHeight: '90vh',
-    overflowY: 'auto',
-    animation: 'modalSlideUp 400ms cubic-bezier(0.16, 1, 0.3, 1)',
-  };
-
-  const headerStyle = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: T.spacing[32],
-  };
-
-  const titleStyle = {
-    fontFamily: T.typography.fonts.heading,
-    fontSize: T.typography.size['2xl'],
-    margin: 0,
-  };
-
   return (
-    <div style={backdropStyle} onClick={onClose}>
-      <style>
-        {`
-          @keyframes modalSlideUp {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-          }
-        `}
-      </style>
-      <div 
+    <div
+      ref={overlayRef}
+      onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: T.colors.overlay,
+        backdropFilter: 'blur(4px)',
+        zIndex: T.zIndex.modal,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: T.spacing[32],
+        animation: 'modalFadeIn 200ms ease forwards',
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div
         ref={modalRef}
-        style={contentStyle} 
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
+        style={{
+          backgroundColor: T.colors.white,
+          maxWidth: '600px',
+          width: '100%',
+          maxHeight: '85vh',
+          overflowY: 'auto',
+          padding: T.spacing[48],
+          position: 'relative',
+          animation: 'modalSlideIn 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          ...style,
+        }}
       >
-        <div style={headerStyle}>
-          <h2 style={titleStyle}>{title}</h2>
-          <Button 
-            variant="ghost" 
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: T.spacing[32] }}>
+          {title && (
+            <h2 style={{
+              fontFamily: T.typography.fonts.body,
+              fontSize: T.typography.size.xs,
+              fontWeight: T.typography.weight.bold,
+              letterSpacing: T.typography.tracking.widest,
+              textTransform: 'uppercase',
+              margin: 0,
+            }}>
+              {title}
+            </h2>
+          )}
+          <button
             onClick={onClose}
-            style={{ padding: 0, minWidth: 'auto', textDecoration: 'none' }}
+            aria-label="Close"
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: T.spacing[8],
+              color: T.colors.mist,
+              lineHeight: 1,
+              marginLeft: 'auto',
+              transition: T.transitions.fast,
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.color = T.colors.obs}
+            onMouseLeave={(e) => e.currentTarget.style.color = T.colors.mist}
           >
-            ✕
-          </Button>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
-        <div>{children}</div>
+        {children}
       </div>
+      <style>{`
+        @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes modalSlideIn { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      `}</style>
     </div>
   );
 };

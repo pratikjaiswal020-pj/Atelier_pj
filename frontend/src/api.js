@@ -1,4 +1,204 @@
-import { supabase } from './supabaseClient';
+// ── Mock Data API (No Backend) ─────────────────────────────────────────────
+// All data is served from static mock data. No Supabase or backend required.
+
+const MOCK_PRODUCTS = [
+  {
+    id: '1',
+    name: 'Oversized Silk Coat',
+    description: 'A luxuriously soft oversized silk coat, perfect for layering. Expertly crafted with meticulous attention to detail.',
+    price_cents: 82500,
+    category: 'Apparel',
+    images: [
+      'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: 'bestseller',
+    rating: 4.8,
+    num_reviews: 124,
+    stock: 12,
+    is_active: true,
+    featured: true,
+  },
+  {
+    id: '2',
+    name: 'Cashmere Sweater',
+    description: 'Pure cashmere sweater in a relaxed fit. Timeless design meets modern comfort.',
+    price_cents: 35000,
+    category: 'Apparel',
+    images: [
+      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1434389677669-e08b4cda3a20?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: 'new',
+    rating: 4.6,
+    num_reviews: 89,
+    stock: 25,
+    is_active: true,
+    featured: true,
+  },
+  {
+    id: '3',
+    name: 'Wool Trousers',
+    description: 'Impeccably tailored wool trousers with a slim, modern silhouette. A wardrobe essential.',
+    price_cents: 22000,
+    category: 'Apparel',
+    images: [
+      'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: '',
+    rating: 4.5,
+    num_reviews: 67,
+    stock: 18,
+    is_active: true,
+    featured: true,
+  },
+  {
+    id: '4',
+    name: 'Leather Belt',
+    description: 'Hand-stitched Italian leather belt with a brushed brass buckle. Built to last a lifetime.',
+    price_cents: 9500,
+    category: 'Accessories',
+    images: [
+      'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: '',
+    rating: 4.9,
+    num_reviews: 203,
+    stock: 40,
+    is_active: true,
+    featured: true,
+  },
+  {
+    id: '5',
+    name: 'Silk Blouse',
+    description: 'Flowing silk blouse with a relaxed drape. Effortlessly elegant for any occasion.',
+    price_cents: 18500,
+    category: 'Apparel',
+    images: [
+      'https://images.unsplash.com/photo-1485462537746-965f33f7f6a7?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: 'limited',
+    rating: 4.7,
+    num_reviews: 56,
+    stock: 3,
+    is_active: true,
+    featured: true,
+  },
+  {
+    id: '6',
+    name: 'Linen Summer Dress',
+    description: 'Breathable linen dress in a flattering A-line cut. Perfect for warm evenings.',
+    price_cents: 28000,
+    category: 'Apparel',
+    images: [
+      'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: 'new',
+    rating: 4.4,
+    num_reviews: 34,
+    stock: 15,
+    is_active: true,
+    featured: false,
+  },
+  {
+    id: '7',
+    name: 'Canvas Tote Bag',
+    description: 'Oversized canvas tote with reinforced leather handles. Your everyday essential.',
+    price_cents: 12000,
+    category: 'Accessories',
+    images: [
+      'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: '',
+    rating: 4.3,
+    num_reviews: 78,
+    stock: 30,
+    is_active: true,
+    featured: false,
+  },
+  {
+    id: '8',
+    name: 'Merino Wool Scarf',
+    description: 'Ultra-soft merino wool scarf in a versatile neutral tone.',
+    price_cents: 7500,
+    category: 'Accessories',
+    images: [
+      'https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: '',
+    rating: 4.6,
+    num_reviews: 45,
+    stock: 50,
+    is_active: true,
+    featured: false,
+  },
+  {
+    id: '9',
+    name: 'Ceramic Vase Set',
+    description: 'Hand-thrown ceramic vases in earthy tones. A statement piece for any interior.',
+    price_cents: 16500,
+    category: 'Lifestyle',
+    images: [
+      'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: '',
+    rating: 4.8,
+    num_reviews: 92,
+    stock: 8,
+    is_active: true,
+    featured: false,
+  },
+  {
+    id: '10',
+    name: 'Soy Candle Trio',
+    description: 'Three hand-poured soy candles in signature Atelier scents: Cedar, Jasmine, and Sage.',
+    price_cents: 5500,
+    category: 'Lifestyle',
+    images: [
+      'https://images.unsplash.com/photo-1602028915047-37269d1a73f7?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: 'bestseller',
+    rating: 4.9,
+    num_reviews: 310,
+    stock: 60,
+    is_active: true,
+    featured: true,
+  },
+  {
+    id: '11',
+    name: 'Tailored Blazer',
+    description: 'A sharp, modern blazer crafted from Italian wool. Perfect for the office or a night out.',
+    price_cents: 45000,
+    category: 'Apparel',
+    images: [
+      'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: '',
+    rating: 4.7,
+    num_reviews: 41,
+    stock: 10,
+    is_active: true,
+    featured: false,
+  },
+  {
+    id: '12',
+    name: 'Cotton Pajama Set',
+    description: 'Premium organic cotton pajama set. Unmatched softness for restful nights.',
+    price_cents: 14500,
+    category: 'Lifestyle',
+    images: [
+      'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80',
+    ],
+    tag: 'new',
+    rating: 4.5,
+    num_reviews: 28,
+    stock: 20,
+    is_active: true,
+    featured: false,
+  },
+];
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const mapProduct = (p) => ({
@@ -15,155 +215,107 @@ const mapProduct = (p) => ({
   active: p.is_active
 });
 
-// ── Auth (Uses AuthContext mainly, but kept for compatibility) ─────────────
+// Simulate async delay
+const delay = (ms = 300) => new Promise(resolve => setTimeout(resolve, ms));
+
+// ── Auth (mock, no-op) ────────────────────────────────────────────────────
 export const authAPI = {
   me: async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    return { data: { user } };
+    return { data: { user: null } };
   }
 };
 
 // ── Products ───────────────────────────────────────────────────────────────
 export const productsAPI = {
   list: async ({ category, search, page = 1, limit = 12, sort = '-created_at' }) => {
-    let query = supabase.from('products').select('*', { count: 'exact' }).eq('is_active', true);
+    await delay(400);
+    
+    let filtered = MOCK_PRODUCTS.filter(p => p.is_active);
 
-    if (category && category !== 'All') query = query.eq('category', category);
-    if (search) query = query.ilike('name', `%${search}%`);
+    if (category && category !== 'All') {
+      filtered = filtered.filter(p => p.category.toLowerCase() === category.toLowerCase());
+    }
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+    }
 
-    const orderField = sort.startsWith('-') ? sort.slice(1) : sort;
-    query = query.order(orderField, { ascending: !sort.startsWith('-') });
+    // Sort
+    if (sort === 'price_cents') {
+      filtered.sort((a, b) => a.price_cents - b.price_cents);
+    } else if (sort === '-price_cents') {
+      filtered.sort((a, b) => b.price_cents - a.price_cents);
+    }
+    // Default: keep original order (newest)
 
+    const total = filtered.length;
     const from = (page - 1) * limit;
-    const to = from + limit - 1;
-    query = query.range(from, to);
-
-    const { data, count, error } = await query;
-    if (error) throw error;
+    const to = from + limit;
+    const paged = filtered.slice(from, to);
 
     return {
       data: {
-        products: data.map(mapProduct),
-        total: count,
+        products: paged.map(mapProduct),
+        total,
         page,
-        pages: Math.ceil(count / limit)
+        pages: Math.ceil(total / limit)
       }
     };
   },
 
   featured: async () => {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .eq('is_active', true)
-      .eq('featured', true)
-      .limit(8);
-    if (error) throw error;
-    return { data: data.map(mapProduct) };
+    await delay(400);
+    const featured = MOCK_PRODUCTS.filter(p => p.is_active && p.featured);
+    return { data: featured.map(mapProduct) };
   },
 
   get: async (id) => {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .eq('id', id)
-      .single();
-    if (error) throw error;
-    return { data: mapProduct(data) };
+    await delay(300);
+    const product = MOCK_PRODUCTS.find(p => p.id === id);
+    if (!product) throw new Error('Product not found');
+    return { data: mapProduct(product) };
   }
 };
 
-// ── Orders ────────────────────────────────────────────────────────────────
+// ── Orders (mock) ────────────────────────────────────────────────────────
 export const ordersAPI = {
   create: async (orderData) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data: profile } = await supabase.from('profiles').select('default_organization_id').eq('user_id', user.id).single();
-    
-    if (!profile?.default_organization_id) throw new Error('User has no organization');
-
-    // 1. Create Order
-    const { data: order, error: orderErr } = await supabase
-      .from('orders')
-      .insert({
-        organization_id: profile.default_organization_id,
-        user_id: user.id,
+    await delay(800);
+    return {
+      data: {
+        id: Math.random().toString(36).substr(2, 9).toUpperCase(),
         status: 'pending',
         total_cents: Math.round((orderData.totalPrice || 0) * 100),
-        currency: 'usd'
-      })
-      .select()
-      .single();
-    
-    if (orderErr) throw orderErr;
-
-    // 2. Create Order Items
-    if (orderData.items && orderData.items.length > 0) {
-      const items = orderData.items.map(i => ({
-        order_id: order.id,
-        product_id: i.product,
-        quantity: i.qty,
-        unit_price_cents: 0 // In a real app, fetch this from product table
-      }));
-      const { error: itemsErr } = await supabase.from('order_items').insert(items);
-      if (itemsErr) throw itemsErr;
-    }
-
-    return { data: order };
+        created_at: new Date().toISOString(),
+      }
+    };
   },
   myOrders: async () => {
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*, order_items(*, product:products(*))')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return { data };
+    await delay(500);
+    return { data: [] };
   },
   get: async (id) => {
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*, order_items(*, product:products(*))')
-      .eq('id', id)
-      .single();
-    if (error) throw error;
-    return { data };
+    await delay(500);
+    return { data: { id, status: 'pending' } };
   }
 };
 
-// ── Payments ──────────────────────────────────────────────────────────────
+// ── Payments (mock) ──────────────────────────────────────────────────────
 export const paymentsAPI = {
   createIntent: async (orderId) => {
-    // This assumes a Supabase Edge Function named 'payments' is deployed
-    const { data, error } = await supabase.functions.invoke('payments', {
-      body: { orderId, action: 'create-payment-intent' }
-    });
-    if (error) throw error;
-    return { data };
+    await delay(500);
+    return { data: { clientSecret: 'mock_secret' } };
   },
 };
 
-// ── Users ─────────────────────────────────────────────────────────────────
+// ── Users (mock) ─────────────────────────────────────────────────────────
 export const usersAPI = {
   profile: async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data: profile, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', user.id)
-      .single();
-    if (error) throw error;
-    return { data: { ...user, ...profile } };
+    await delay(300);
+    return { data: { full_name: 'Guest User', email: 'guest@atelier.com' } };
   },
   updateProfile: async (updates) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data, error } = await supabase
-      .from('profiles')
-      .update(updates)
-      .eq('user_id', user.id)
-      .select()
-      .single();
-    if (error) throw error;
-    return { data };
+    await delay(300);
+    return { data: updates };
   }
 };
-
-export default supabase;

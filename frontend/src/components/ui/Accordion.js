@@ -1,65 +1,68 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { T } from '../../styles/tokens';
 
-const Accordion = ({ title, children, defaultOpen = false }) => {
+const Accordion = ({ title, children, defaultOpen = false, style = {} }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const [height, setHeight] = useState(defaultOpen ? 'auto' : '0px');
   const contentRef = useRef(null);
+  const [maxHeight, setMaxHeight] = useState(defaultOpen ? '1000px' : '0px');
 
   useEffect(() => {
     if (isOpen) {
-      setHeight(`${contentRef.current.scrollHeight}px`);
+      setMaxHeight(`${contentRef.current?.scrollHeight || 1000}px`);
     } else {
-      setHeight('0px');
+      setMaxHeight('0px');
     }
   }, [isOpen]);
 
-  const containerStyle = {
-    borderBottom: `1px solid #E0E0E0`,
-    width: '100%',
-  };
-
-  const headerStyle = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: `${T.spacing[24]} 0`,
-    cursor: 'pointer',
-    fontFamily: T.typography.fonts.body,
-    fontSize: T.typography.size.sm,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: '0.1em',
-    color: T.colors.obs,
-  };
-
-  const contentContainerStyle = {
-    height: height,
-    overflow: 'hidden',
-    transition: 'height 400ms cubic-bezier(0.16, 1, 0.3, 1)',
-  };
-
-  const contentStyle = {
-    paddingBottom: T.spacing[24],
-    fontFamily: T.typography.fonts.body,
-    fontSize: T.typography.size.sm,
-    lineHeight: T.typography.lineHeight.relaxed,
-    color: T.colors.mist,
-  };
-
   return (
-    <div style={containerStyle}>
-      <div style={headerStyle} onClick={() => setIsOpen(!isOpen)}>
+    <div style={{ borderBottom: '1px solid #E8E5E0', ...style }}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        style={{
+          width: '100%',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: `${T.spacing[24]} 0`,
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          textAlign: 'left',
+          fontFamily: T.typography.fonts.body,
+          fontSize: T.typography.size.xs,
+          fontWeight: T.typography.weight.bold,
+          letterSpacing: T.typography.tracking.widest,
+          textTransform: 'uppercase',
+          color: T.colors.obs,
+        }}
+      >
         <span>{title}</span>
-        <span style={{ 
+        <span style={{
+          display: 'inline-flex',
           transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-          transition: 'transform 400ms ease'
+          transition: `transform ${T.transitions.slow}`,
+          color: T.colors.mist,
         }}>
-          ↓
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
         </span>
-      </div>
-      <div style={contentContainerStyle}>
-        <div ref={contentRef} style={contentStyle}>
+      </button>
+      <div
+        ref={contentRef}
+        style={{
+          maxHeight,
+          overflow: 'hidden',
+          transition: `max-height 400ms cubic-bezier(0.16, 1, 0.3, 1)`,
+        }}
+      >
+        <div style={{
+          paddingBottom: T.spacing[32],
+          fontSize: T.typography.size.sm,
+          lineHeight: T.typography.lineHeight.relaxed,
+          color: T.colors.mist,
+        }}>
           {children}
         </div>
       </div>
